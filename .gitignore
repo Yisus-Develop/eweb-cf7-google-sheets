@@ -1,0 +1,15 @@
+# Config local (con credenciales)
+mc-cf7-config.php
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

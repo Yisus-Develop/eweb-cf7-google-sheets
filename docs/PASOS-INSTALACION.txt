@@ -1,0 +1,199 @@
+╔═══════════════════════════════════════════════════════════════════════════╗
+║                   PASOS PARA IMPLEMENTAR v2.0.0                          ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+PASO 1: COPIAR ARCHIVOS A WORDPRESS
+════════════════════════════════════════════════════════════════════════════
+
+Copia estos archivos a tu servidor:
+
+wp-content/mu-plugins/
+├── mc-cf7-google-sheets-v2.php          ← Plugin principal
+├── mc-cf7-config.php                    ← Configuración (edita esto)
+└── mc-cf7-gs/                           ← Carpeta con clases
+    ├── class-config-manager.php
+    ├── class-form-adapter.php
+    ├── class-cf7-adapter.php
+    ├── class-elementor-adapter.php
+    ├── class-google-sheets-client.php
+    └── class-elementor-action.php
+
+
+PASO 2: ACTUALIZAR GOOGLE APPS SCRIPT
+════════════════════════════════════════════════════════════════════════════
+
+1. Abre: https://script.google.com
+2. Crea un nuevo proyecto (+ Nuevo proyecto)
+3. Borra todo el código que hay por defecto
+4. Copia COMPLETAMENTE el contenido de: Apps-Script-Code.js
+5. Pega en el editor de Apps Script
+6. Guarda el proyecto (Ctrl+S)
+
+🔐 IMPORTANTE: Localiza estas líneas y verifica que coincidan:
+
+const WEBHOOK_SECRET = "X9d!s2@7LmQ#r8pBz4T\$w3Fj6HnV1uK";
+const MASTER_SPREADSHEET_ID = "1aHhJPCa5WNi-9qwh40Xgm5bikeu6bB1ZuwJAmCJ_S8U";
+const FOLDER_ID = "1-BeuTWgy6mPGo8yQjmpu0Iht25KMx1xt";
+
+(Deben ser iguales a mc-cf7-config.php)
+
+
+PASO 3: DESPLEGAR APPS SCRIPT
+════════════════════════════════════════════════════════════════════════════
+
+1. En Google Apps Script, clic en "Implementar" (arriba derecha)
+2. Selecciona "Nueva implementación" (o "Crear implementación")
+3. Tipo: "Aplicación web"
+4. Ejecutar como: Tu email/cuenta
+5. Acceso: "Cualquiera, incluso anónimo"
+6. Clic en "Desplegar" (o "Implementar")
+7. Copia la URL que aparece en el cuadro de diálogo
+
+URL será así:
+https://script.google.com/macros/s/AKfycbw.../exec
+
+⚠️ GUARDA ESTA URL, LA NECESITARÁS EN EL PASO 4
+
+
+PASO 4: EDITAR CONFIGURACIÓN DE WORDPRESS
+════════════════════════════════════════════════════════════════════════════
+
+Abre: wp-content/mu-plugins/mc-cf7-config.php
+
+Busca esta parte:
+
+"endpoint" => "https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec",
+
+Reemplaza con la URL que copiaste en PASO 3.
+
+❓ Los otros valores (secret, master_spreadsheet_id, country_folder_id):
+   - Deben coincidir con los de Apps Script
+   - Si son iguales a los que ves aquí, déjalos como están
+
+
+PASO 5: CREAR SPREADSHEETS
+════════════════════════════════════════════════════════════════════════════
+
+1. MASTER (archivo consolidado):
+   - Abre Google Sheets
+   - Crea un nuevo Spreadsheet
+   - Nombre: "MC Master - Registros Consolidados"
+   - Copia su ID de la URL
+
+2. CARPETA EN GOOGLE DRIVE:
+   - Abre Google Drive
+   - Crea una nueva carpeta
+   - Nombre: "MC Registros por País"
+   - Copia su ID de la URL
+
+3. Actualiza mc-cf7-config.php:
+
+"master_spreadsheet_id" => "1COPIA_EL_ID_AQUI",
+"country_folder_id" => "1COPIA_EL_ID_AQUI",
+
+
+PASO 6: CONFIGURAR FORMULARIOS INDIVIDUALES (OPCIONAL)
+════════════════════════════════════════════════════════════════════════════
+
+Si quieres que ALGUNOS formularios tengan su propio Spreadsheet:
+
+1. Crea un nuevo Google Sheet para ese formulario
+2. Copia su ID
+3. Edita mc-cf7-config.php, sección "form_mappings"
+4. Agrega una entrada:
+
+"form_mappings" => array(
+    "cf7_123" => array(
+        "spreadsheet_id" => "1ID_DEL_NUEVO_SHEET",
+        "sheet_name" => "Respuestas",
+        "headers" => array("timestamp", "nombre", "email", "mensaje")
+    ),
+),
+
+⚠️ Cómo obtener el ID del formulario CF7:
+   - Edita el formulario en WordPress Admin
+   - Mira la URL: /admin.php?page=wpcf7&post=123&action=edit
+   - El ID es 123
+
+
+PASO 7: PRUEBA
+════════════════════════════════════════════════════════════════════════════
+
+1. Entra a una página con un formulario CF7 o Elementor
+2. Llena el formulario
+3. Envía
+4. Ve a tu Google Sheet Master
+5. ¡Deberías ver una nueva fila con los datos!
+
+Si no ves datos:
+- Activa WP_DEBUG en wp-config.php
+- Revisa wp-content/debug.log
+- Busca líneas con [MC CF7→GS] o [MC GS Client]
+
+
+PASO 8: VERIFICAR DIRECTORIOS
+════════════════════════════════════════════════════════════════════════════
+
+✓ Datos en MASTER
+  - Archivo: "MC Master - Registros Consolidados"
+  - Pestaña: "registros"
+  - Debería haber una nueva fila
+
+✓ Datos en PAÍS (si el formulario tiene campo país)
+  - Carpeta: "MC Registros por País"
+  - Archivo: "Registro – Colombia" (por país)
+  - Pestaña: "General" (o el perfil que hayas enviado)
+  - Debería haber una nueva fila
+
+✓ Datos en INDIVIDUAL (si el formulario está mapeado)
+  - Archivo: el que especificaste en form_mappings
+  - Pestaña: la que especificaste
+  - Debería haber una nueva fila
+
+
+PASO 9: AGREGAR MÁS FORMULARIOS
+════════════════════════════════════════════════════════════════════════════
+
+Para cada nuevo formulario que quieras:
+
+1. Si solo quieres Master + País: No necesitas hacer nada (es automático)
+
+2. Si quieres archivo individual:
+   - Crea nuevo Google Sheet
+   - Copia su ID
+   - Agrega a form_mappings en mc-cf7-config.php
+   - Especifica headers personalizados
+
+3. Si es Elementor en lugar de CF7:
+   - Usa "elementor_ID" en lugar de "cf7_ID"
+   - El resto es igual
+
+
+PASO 10: SOPORTE Y DEBUGGING
+════════════════════════════════════════════════════════════════════════════
+
+Si algo no funciona:
+
+1. Lee el README-MC-CF7-v2.md
+2. Revisa EJEMPLOS-CONFIGURACION.php
+3. Activa debug:
+   define("WP_DEBUG", true);
+   define("WP_DEBUG_LOG", true);
+   define("WP_DEBUG_DISPLAY", false);
+
+4. Busca errores en wp-content/debug.log
+
+5. Comprueba que:
+   - endpoint URL es correcto
+   - secret coincide en WordPress y Apps Script
+   - IDs de Spreadsheets son válidos
+   - Permisos en Google Drive están correctos
+
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║                            ¡LISTO PARA USAR!                            ║
+║                                                                           ║
+║  Si seguiste todos los pasos, el sistema debería estar funcionando       ║
+║  Ahora puedes agregar más formularios sin tocar código, solo edita       ║
+║  mc-cf7-config.php                                                       ║
+╚═══════════════════════════════════════════════════════════════════════════╝
